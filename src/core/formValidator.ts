@@ -1,15 +1,16 @@
 import type { FormField } from '../types';
 import { evaluateCondition } from './evaluateCondition';
-import { applyRules, type ValidationError } from '../rules/applyRules';
+import { createZodRule } from '../rules/applyRules';
+import { type ZodIssue } from 'zod';
 
 export interface ValidationResult {
     success: boolean;
-    errors: ValidationError[];
+    errors: { path: string; message: string }[];
     data: any;
 }
 
 export function validateForm(data: any, fields: FormField[]): ValidationResult {
-    let errors: ValidationError[] = [];
+    let errors: { path: string; message: string }[] = [];
 
     function traverse(currentFields: FormField[], currentData: any, currentPath: string = "") {
         if (!currentFields || !Array.isArray(currentFields)) return;
@@ -19,7 +20,7 @@ export function validateForm(data: any, fields: FormField[]): ValidationResult {
 
             if (field.conditional) {
                 const isVisible = evaluateCondition(field.conditional, data);
-                if (!isVisible) return; // Si el campo está oculto, ignoramos sus validaciones y sus hijos
+                if (!isVisible) return;
             }
 
             if (field.component === 'sub-form' && field.fields) {
@@ -30,12 +31,18 @@ export function validateForm(data: any, fields: FormField[]): ValidationResult {
 
             if (field.validation) {
                 const value = currentData ? currentData[field.key] : undefined;
-                const fieldLabel = field.label || field.tLabel || field.key;
+                const fieldLabel = field.label || field.key;
 
-                const fieldErrors = applyRules(value, field.validation, fieldPath, fieldLabel);
+                const zodSchema = createZodRule(field.validation, fieldLabel);
+                const parsed = zodSchema.safeParse(value);
 
-                if (fieldErrors.length > 0) {
-                    errors = errors.concat(fieldErrors);
+                if (!parsed.success) {
+                    parsed.error.issues.forEach((issue: ZodIssue) => {
+                        errors.push({
+                            path: fieldPath,
+                            message: issue.message
+                        });
+                    });
                 }
             }
         });

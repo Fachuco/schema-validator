@@ -1,7 +1,7 @@
 {
-  "name": "transport-schema-validator",
+  "name": "deltax-json-validator",
   "version": "1.0.0",
-  "description": "Libreria de validacion de schemas dinamicos para transporte",
+  "description": "Dynamic schema validation library",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -10,12 +10,15 @@
     "import": "./dist/index.js"
   },
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && tsc --emitDeclarationOnly --outDir dist --rootDir src",
     "dev": "tsup --watch"
   },
   "devDependencies": {
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vitest": "^4.0.18"
+  },
+  "dependencies": {
+    "zod": "^4.3.6"
   }
 }

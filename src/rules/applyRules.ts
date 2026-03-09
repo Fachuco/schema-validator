@@ -1,59 +1,40 @@
+import { z, type ZodTypeAny } from 'zod';
 import type { ValidationRules } from '../types';
 
-export interface ValidationError {
-    path: string;
-    message: string;
-}
+export function createZodRule(rules: ValidationRules | undefined, label: string): ZodTypeAny {
+    if (!rules) return z.any().optional();
 
-export function applyRules(
-    value: any,
-    rules: ValidationRules | undefined,
-    path: string,
-    label: string = path
-): ValidationError[] {
-    if (!rules) return [];
+    const customMsgs = rules.errorMessages || {};
 
-    const errors: ValidationError[] = [];
-    const customMessages = rules.errorMessages || {};
+    let schema = z.string({
+        message: `${label} must be a string`
+    });
 
-
-    const isEmpty = value === undefined || value === null || value === '';
-
-    if (rules.required && isEmpty) {
-        errors.push({
-            path,
-            message: customMessages.required || `El campo ${label} es obligatorio`
-        });
-        return errors;
-    }
-
-    if (isEmpty) return errors;
-
-    const stringValue = String(value);
-
-    if (rules.minLength !== undefined && stringValue.length < rules.minLength) {
-        errors.push({
-            path,
-            message: customMessages.minLength || `Debe tener al menos ${rules.minLength} caracteres`
+    if (!rules.required) {
+        schema = schema.optional().or(z.literal('')) as any;
+    } else {
+        schema = schema.min(1, {
+            message: customMsgs.required || `${label} cannot be empty`
         });
     }
 
-    if (rules.maxLength !== undefined && stringValue.length > rules.maxLength) {
-        errors.push({
-            path,
-            message: customMessages.maxLength || `Debe tener máximo ${rules.maxLength} caracteres`
+    if (rules.minLength) {
+        schema = schema.min(rules.minLength, {
+            message: customMsgs.minLength || `Must be at least ${rules.minLength} characters long`
+        });
+    }
+
+    if (rules.maxLength) {
+        schema = schema.max(rules.maxLength, {
+            message: customMsgs.maxLength || `Must be a maximum of ${rules.maxLength} characters`
         });
     }
 
     if (rules.pattern) {
-        const regex = new RegExp(rules.pattern);
-        if (!regex.test(stringValue)) {
-            errors.push({
-                path,
-                message: customMessages.pattern || `El formato de ${label} es inválido`
-            });
-        }
+        schema = schema.regex(new RegExp(rules.pattern), {
+            message: customMsgs.pattern || `Invalid format for ${label}`
+        });
     }
 
-    return errors;
+    return schema;
 }
