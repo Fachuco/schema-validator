@@ -5,12 +5,12 @@ import { type ZodIssue } from 'zod';
 
 export interface ValidationResult {
     success: boolean;
-    errors: { path: string; message: string }[];
+    errors: { path: string; message: string; key: string }[];
     data: any;
 }
 
 export function validateForm(data: any, fields: FormField[]): ValidationResult {
-    let errors: { path: string; message: string }[] = [];
+    let errors: { path: string; message: string; key: string }[] = [];
 
     function traverse(currentFields: FormField[], currentData: any, currentPath: string = "") {
         if (!currentFields || !Array.isArray(currentFields)) return;
@@ -40,7 +40,9 @@ export function validateForm(data: any, fields: FormField[]): ValidationResult {
                     parsed.error.issues.forEach((issue: ZodIssue) => {
                         errors.push({
                             path: fieldPath,
-                            message: issue.message
+                            message: issue.message,
+                            // ✨ 2. Extraemos el código interno de Zod
+                            key: issue.code
                         });
                     });
                 }

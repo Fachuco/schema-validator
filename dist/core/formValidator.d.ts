@@ -4,6 +4,7 @@ export interface ValidationResult {
     errors: {
         path: string;
         message: string;
+        key: string;
     }[];
     data: any;
 }
