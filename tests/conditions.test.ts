@@ -1,34 +1,34 @@
-// tests/conditions.test.ts
 import { describe, it, expect } from 'vitest';
 import { evaluateCondition } from '../src/core/evaluateCondition';
 import type { Conditional } from '../src/types';
 
-describe('evaluateCondition', () => {
+describe('evaluateCondition Engine', () => {
     const formData = {
-        countryCodeOfRegistration: 'BO', // Simulamos que el usuario eligió Bolivia
+        userRole: 'admin',
+        accountStatus: 'active'
     };
 
-    it('debe mostrar el campo si la condición "equals" se cumple (Bolivia)', () => {
+    it('should show the field if the "equals" condition is met', () => {
         const condition: Conditional = {
-            if: { field: 'countryCodeOfRegistration', operator: 'equals', value: 'BO' },
+            if: { field: 'userRole', operator: 'equals', value: 'admin' },
             then: ['show'],
             else: ['hide']
         };
         expect(evaluateCondition(condition, formData)).toBe(true);
     });
 
-    it('debe ocultar el campo si la condición "equals" no se cumple (México)', () => {
+    it('should hide the field if the "equals" condition is not met', () => {
         const condition: Conditional = {
-            if: { field: 'countryCodeOfRegistration', operator: 'equals', value: 'MX' },
+            if: { field: 'userRole', operator: 'equals', value: 'guest' },
             then: ['show'],
             else: ['hide']
         };
         expect(evaluateCondition(condition, formData)).toBe(false);
     });
 
-    it('debe mostrar el campo si la condición "in" se cumple', () => {
+    it('should show the field if the "in" condition is met', () => {
         const condition: Conditional = {
-            if: { field: 'countryCodeOfRegistration', operator: 'in', value: ['BO', 'AR', 'PE'] },
+            if: { field: 'accountStatus', operator: 'in', value: ['active', 'pending'] },
             then: ['show'],
             else: ['hide']
         };

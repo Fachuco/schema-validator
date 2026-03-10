@@ -1,26 +1,50 @@
 // tests/rules.test.ts
 import { describe, it, expect } from 'vitest';
-import { applyRules } from '../src/rules/applyRules';
+import { createZodRule } from '../src/rules/applyRules';
+import type { ValidationRules } from '../src/types';
 
-describe('applyRules', () => {
-    it('falla si un campo requerido está vacío', () => {
-        const rules = { required: true, errorMessages: { required: "El RFC es obligatorio" } };
-        const errors = applyRules("", rules, "rfc");
+describe('Zod Rule Generator', () => {
+    it('should create a required schema that fails on empty strings', () => {
+        const rules: ValidationRules = { required: true };
+        const schema = createZodRule(rules, 'Email');
 
-        expect(errors.length).toBe(1);
-        expect(errors[0].message).toBe("El RFC es obligatorio");
+        const result = schema.safeParse('');
+        expect(result.success).toBe(false);
     });
 
-    it('valida correctamente un regex de formato (ej. CI Boliviano)', () => {
-        const rules = { pattern: "^[0-9]{7,9}$", errorMessages: { pattern: "Solo números" } };
+    it('should validate regex patterns correctly', () => {
+        const rules: ValidationRules = { pattern: '^[0-9]+$' };
+        const schema = createZodRule(rules, 'Age');
 
-        // Falla con letras
-        const errorsInvalid = applyRules("12345ABC", rules, "documentId");
-        expect(errorsInvalid.length).toBe(1);
-        expect(errorsInvalid[0].message).toBe("Solo números");
+        const validResult = schema.safeParse('123');
+        const invalidResult = schema.safeParse('abc');
 
-        // Pasa con 7 números
-        const errorsValid = applyRules("1234567", rules, "documentId");
-        expect(errorsValid.length).toBe(0);
+        expect(validResult.success).toBe(true);
+        expect(invalidResult.success).toBe(false);
+    });
+
+    it('should use custom error messages if provided in the JSON', () => {
+        const rules: ValidationRules = {
+            required: true,
+            errorMessages: { required: 'Custom required message for testing' }
+        };
+        const schema = createZodRule(rules, 'Username');
+
+        const result = schema.safeParse('');
+
+        if (!result.success) {
+            expect(result.error.issues[0].message).toBe('Custom required message for testing');
+        }
+    });
+
+    it('should fallback to default english messages if custom ones are missing', () => {
+        const rules: ValidationRules = { required: true };
+        const schema = createZodRule(rules, 'Password');
+
+        const result = schema.safeParse('');
+
+        if (!result.success) {
+            expect(result.error.issues[0].message).toContain('Password cannot be empty');
+        }
     });
 });

@@ -1,5 +1,5 @@
 {
-  "name": "deltax-json-validator",
+  "name": "dx-json-validator",
   "version": "1.0.0",
   "description": "Dynamic schema validation library",
   "type": "module",
